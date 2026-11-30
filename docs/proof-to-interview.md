@@ -104,10 +104,13 @@ application.
 
 The offline verifier is a regression guard for the included fictional example,
 not a general natural-language fact checker. It pins the approved public source,
-source assertions, achievement wording, and interview card to the reviewed
-README snapshot. It therefore rejects altered free text—even when it retains a
-valid reference—until a human reviewer compares the proposed wording with the
-public source and deliberately updates the independent evidence contract.
+source assertions, exercise ID and notice, fictional display name and role,
+achievement wording, and interview card to the reviewed README snapshot. Every
+object in the example has a closed set of allowed fields. The verifier therefore
+rejects extra fields and altered free text—even when an unfamiliar field name
+evades the action-key denylist or the text retains a valid reference—until a
+human reviewer compares the proposal with the public source and deliberately
+updates the independent evidence contract.
 
 Never treat a passing URL, digest, disclaimer keyword, or source reference as
 semantic review. In particular, a claim of deployment, operation, authorship,
@@ -126,7 +129,8 @@ python -B -m unittest discover -s tests -p test_proof_template.py
 The tests load the example without network access, independently match its
 assertions to the pinned README text, and accept the reviewed fictional record.
 Regression cases refuse a paired assertion/metric mutation, a loopback source,
-an unsupported deployment claim, and a maintainer-ownership claim that keeps
-the original disclaimers. The tests also exercise the three base claim refusals
-and confirm that the holds and no-effect boundary stay closed. Novel prose still
-requires the manual semantic review above.
+an unsupported deployment claim, a maintainer-ownership claim that keeps the
+original disclaimers, unreviewed fields at every record level, and changes to
+the exercise notice or identity prose. The tests also exercise the three base
+claim refusals and confirm that the holds and no-effect boundary stay closed.
+Novel prose still requires the manual semantic review above.

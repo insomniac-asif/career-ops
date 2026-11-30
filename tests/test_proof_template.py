@@ -13,6 +13,22 @@ FIXTURE_PATH = ROOT / "examples" / "fictional-proof.json"
 DOCUMENTATION_PATH = ROOT / "docs" / "proof-to-interview.md"
 
 APPROVED_TEMPLATE_VERSION = "1.1"
+APPROVED_EXERCISE = {
+    "id": "fictional-career-ops-review",
+    "fictional": True,
+    "notice": (
+        "All people, experience, roles, and interview responses in this "
+        "exercise are fictional."
+    ),
+    "candidate": {
+        "display_name": "Jordan Example",
+        "fictional": True,
+    },
+    "target_role": {
+        "title": "Platform Operations Engineer",
+        "status": "fictional",
+    },
+}
 APPROVED_SOURCE = {
     "id": "career-ops-readme",
     "kind": "public_project",
@@ -105,6 +121,89 @@ APPROVED_PROOF_ITEMS = {
     }
 }
 
+PINNED_RECORD_SCHEMA = {
+    "template_version": None,
+    "exercise": {
+        "id": None,
+        "fictional": None,
+        "notice": None,
+        "candidate": {
+            "display_name": None,
+            "fictional": None,
+        },
+        "target_role": {
+            "title": None,
+            "status": None,
+        },
+    },
+    "argus_holds": {
+        "search": None,
+        "preparation": None,
+        "apply": None,
+    },
+    "effect_boundaries": {
+        "cv_ingestion": None,
+        "job_scouting": None,
+        "outreach": None,
+        "application_submission": None,
+        "scheduling": None,
+        "crawling": None,
+    },
+    "sources": [
+        {
+            "id": None,
+            "kind": None,
+            "url": None,
+            "locator": None,
+            "accessed_as": None,
+            "snapshot_path": None,
+            "snapshot_sha256": None,
+            "assertions": [
+                {
+                    "id": None,
+                    "summary": None,
+                    "snapshot_evidence": None,
+                    "metric": {
+                        "value": None,
+                        "unit": None,
+                    },
+                }
+            ],
+        }
+    ],
+    "proof_items": [
+        {
+            "id": None,
+            "role": {
+                "label": None,
+                "status": None,
+                "relationship_to_source": None,
+                "claimed_contribution": None,
+            },
+            "achievement": {
+                "statement": None,
+                "status": None,
+                "source_assertion_ids": [None],
+                "limitations": None,
+            },
+            "metrics": [
+                {
+                    "statement": None,
+                    "value": None,
+                    "unit": None,
+                    "status": None,
+                    "source_assertion_id": None,
+                }
+            ],
+            "interview": {
+                "prompt": None,
+                "answer": None,
+                "follow_up": None,
+            },
+        }
+    ],
+}
+
 REQUIRED_HOLDS = {
     "search": "held",
     "preparation": "held",
@@ -177,18 +276,54 @@ def add_error(errors, message):
         errors.append(message)
 
 
+def add_unapproved_field_errors(errors, value, schema, path=()):
+    """Reject fields outside the independently reviewed record shape."""
+    if isinstance(schema, dict):
+        if not isinstance(value, dict):
+            return
+
+        for key in sorted(set(value) - set(schema), key=str):
+            add_error(errors, "unapproved field: " + ".".join(path + (str(key),)))
+
+        for key in sorted(set(value) & set(schema), key=str):
+            add_unapproved_field_errors(
+                errors,
+                value[key],
+                schema[key],
+                path + (str(key),),
+            )
+    elif isinstance(schema, list) and schema and isinstance(value, list):
+        for index, child in enumerate(value):
+            add_unapproved_field_errors(
+                errors,
+                child,
+                schema[0],
+                path + (str(index),),
+            )
+
+
 def validate_proof(payload):
     """Validate only the independently reviewed, pinned example contract."""
     errors = []
     if not isinstance(payload, dict):
         return ["invalid proof payload"]
 
-    exercise = payload.get("exercise", {})
-    candidate = exercise.get("candidate", {})
-    target_role = exercise.get("target_role", {})
+    add_unapproved_field_errors(errors, payload, PINNED_RECORD_SCHEMA)
+
+    exercise_value = payload.get("exercise")
+    exercise = exercise_value if isinstance(exercise_value, dict) else {}
+    candidate_value = exercise.get("candidate")
+    candidate = candidate_value if isinstance(candidate_value, dict) else {}
+    target_role_value = exercise.get("target_role")
+    target_role = target_role_value if isinstance(target_role_value, dict) else {}
 
     if payload.get("template_version") != APPROVED_TEMPLATE_VERSION:
         add_error(errors, "unsupported template version")
+
+    if exercise != APPROVED_EXERCISE:
+        add_error(errors, "unapproved exercise declaration")
+    if exercise.get("notice") != APPROVED_EXERCISE["notice"]:
+        add_error(errors, "invalid exercise notice: approved fictional notice required")
 
     if (
         exercise.get("fictional") is not True
@@ -313,7 +448,8 @@ def validate_proof(payload):
             add_error(errors, f"unsupported achievement: {item_id}")
         seen_item_ids.add(item_id)
 
-        role = item.get("role", {})
+        role_value = item.get("role")
+        role = role_value if isinstance(role_value, dict) else {}
         if (
             role.get("status") != "fictional"
             or role.get("relationship_to_source") != "public_source_reviewer"
@@ -323,7 +459,10 @@ def validate_proof(payload):
         ):
             add_error(errors, f"mislabeled role: {item_id}")
 
-        achievement = item.get("achievement", {})
+        achievement_value = item.get("achievement")
+        achievement = (
+            achievement_value if isinstance(achievement_value, dict) else {}
+        )
         source_references = achievement.get("source_assertion_ids", [])
         if (
             achievement.get("status") != "fictional_exercise"
@@ -363,7 +502,8 @@ def validate_proof(payload):
         if not metric_is_supported:
             add_error(errors, f"fabricated metric: {item_id}")
 
-        interview = item.get("interview", {})
+        interview_value = item.get("interview")
+        interview = interview_value if isinstance(interview_value, dict) else {}
         if (
             expected_item is None
             or not isinstance(interview, dict)
@@ -526,6 +666,80 @@ class ProofTemplateTests(unittest.TestCase):
             validate_proof(candidate),
         )
 
+    def test_unreviewed_fields_are_refused_throughout_pinned_record(self):
+        cases = (
+            ((), "unsupported_claim", "I operated this project in production."),
+            (("exercise",), "actual_experience", "five years"),
+            (("exercise", "candidate"), "cv_path", "/private/candidate.docx"),
+            (("exercise", "target_role"), "live_opening", True),
+            (("argus_holds",), "outreach_queue", "released"),
+            (("effect_boundaries",), "email", "allowed"),
+            (("sources", 0), "private_repository", "owner/internal"),
+            (
+                ("sources", 0, "assertions", 0),
+                "private_supporting_note",
+                "copied from an owner log",
+            ),
+            (("sources", 0, "assertions", 0, "metric"), "estimated", True),
+            (("proof_items", 0), "send_application", True),
+            (("proof_items", 0, "role"), "employer", "Example Corp"),
+            (
+                ("proof_items", 0, "achievement"),
+                "unsupported_detail",
+                "I authored the project.",
+            ),
+            (("proof_items", 0, "metrics", 0), "candidate_owned", True),
+            (
+                ("proof_items", 0, "interview"),
+                "private_context",
+                "copied from a real interview",
+            ),
+        )
+
+        for container_path, key, value in cases:
+            with self.subTest(path=container_path + (key,)):
+                candidate = copy.deepcopy(self.fixture)
+                container = candidate
+                for part in container_path:
+                    container = container[part]
+                container[key] = value
+
+                expected_path = ".".join(
+                    str(part) for part in container_path + (key,)
+                )
+                self.assertIn(
+                    f"unapproved field: {expected_path}",
+                    validate_proof(candidate),
+                )
+
+    def test_exercise_notice_and_identity_prose_are_pinned(self):
+        cases = (
+            (("exercise",), "id", "real-candidate-record"),
+            (
+                ("exercise",),
+                "notice",
+                "Most details in this exercise are fictional.",
+            ),
+            (("exercise", "candidate"), "display_name", "Real Person"),
+            (("exercise", "target_role"), "title", "Live Company Opening"),
+        )
+
+        for container_path, key, value in cases:
+            with self.subTest(path=container_path + (key,)):
+                candidate = copy.deepcopy(self.fixture)
+                container = candidate
+                for part in container_path:
+                    container = container[part]
+                container[key] = value
+
+                errors = validate_proof(candidate)
+                self.assertIn("unapproved exercise declaration", errors)
+                if key == "notice":
+                    self.assertIn(
+                        "invalid exercise notice: approved fictional notice required",
+                        errors,
+                    )
+
     def test_documentation_records_the_refusal_contract(self):
         documentation = normalize_space(
             DOCUMENTATION_PATH.read_text(encoding="utf-8")
@@ -537,6 +751,7 @@ class ProofTemplateTests(unittest.TestCase):
             "**Mislabeled role:**",
             "### Manual semantic review remains required",
             "Changing an assertion and its metric together is not evidence.",
+            "Every object in the example has a closed set of allowed fields.",
             "../examples/fictional-proof.json",
         ):
             with self.subTest(required_text=required_text):
