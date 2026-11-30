@@ -38,8 +38,11 @@ Create the record in this order so each interview statement remains traceable.
    source ID, a human-readable locator, and small assertions that say exactly
    what the source supports. When the public file is present in the repository,
    record its relative `snapshot_path` and `snapshot_sha256` so review can use
-   the same bytes without a network request. A link proves only the registered
-   assertion; it does not prove authorship or employment.
+   the same bytes without a network request. Copy the shortest supporting text
+   into `snapshot_evidence`; the verifier checks it against the independently
+   pinned snapshot rather than trusting the assertion and metric to corroborate
+   one another. A link proves only the reviewed assertion; it does not prove
+   authorship or employment.
 4. **Write one proof item at a time.** Mark the role `fictional`, describe the
    relationship as `public_source_reviewer`, and keep
    `claimed_contribution: false`. Link the achievement to one or more registered
@@ -97,6 +100,21 @@ traceable. It does not verify the linked project's runtime behavior, establish a
 real person's experience, release an Argus hold, or authorize contact or an
 application.
 
+### Manual semantic review remains required
+
+The offline verifier is a regression guard for the included fictional example,
+not a general natural-language fact checker. It pins the approved public source,
+source assertions, achievement wording, and interview card to the reviewed
+README snapshot. It therefore rejects altered free text—even when it retains a
+valid reference—until a human reviewer compares the proposed wording with the
+public source and deliberately updates the independent evidence contract.
+
+Never treat a passing URL, digest, disclaimer keyword, or source reference as
+semantic review. In particular, a claim of deployment, operation, authorship,
+maintenance, employment, or contribution needs direct public support and must
+remain refused when this exercise has none. Changing an assertion and its metric
+together is not evidence.
+
 ## Offline verification
 
 From the repository root, run:
@@ -105,6 +123,10 @@ From the repository root, run:
 python -B -m unittest discover -s tests -p test_proof_template.py
 ```
 
-The tests load the example without network access, accept the source-linked
-fictional record, exercise all three claim refusals, and confirm that the holds
-and no-effect boundary stay closed.
+The tests load the example without network access, independently match its
+assertions to the pinned README text, and accept the reviewed fictional record.
+Regression cases refuse a paired assertion/metric mutation, a loopback source,
+an unsupported deployment claim, and a maintainer-ownership claim that keeps
+the original disclaimers. The tests also exercise the three base claim refusals
+and confirm that the holds and no-effect boundary stay closed. Novel prose still
+requires the manual semantic review above.

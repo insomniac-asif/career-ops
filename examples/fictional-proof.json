@@ -1,5 +1,5 @@
 {
-  "template_version": "1.0",
+  "template_version": "1.1",
   "exercise": {
     "id": "fictional-career-ops-review",
     "fictional": true,
@@ -39,6 +39,7 @@
         {
           "id": "bounded-throughput",
           "summary": "The project limits successful local draft packages to three per day.",
+          "snapshot_evidence": "allows no more than three successful local draft packages per day.",
           "metric": {
             "value": 3,
             "unit": "successful local draft packages per day"
@@ -47,6 +48,7 @@
         {
           "id": "human-submission-gate",
           "summary": "The owner reviews facts and performs any final application submission.",
+          "snapshot_evidence": "factual review, messages, spending, and final application submission stay with the human owner.",
           "metric": null
         }
       ]
