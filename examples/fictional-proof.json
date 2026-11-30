@@ -1,0 +1,91 @@
+{
+  "template_version": "1.1",
+  "exercise": {
+    "id": "fictional-career-ops-review",
+    "fictional": true,
+    "notice": "All people, experience, roles, and interview responses in this exercise are fictional.",
+    "candidate": {
+      "display_name": "Jordan Example",
+      "fictional": true
+    },
+    "target_role": {
+      "title": "Platform Operations Engineer",
+      "status": "fictional"
+    }
+  },
+  "argus_holds": {
+    "search": "held",
+    "preparation": "held",
+    "apply": "held"
+  },
+  "effect_boundaries": {
+    "cv_ingestion": "prohibited",
+    "job_scouting": "prohibited",
+    "outreach": "prohibited",
+    "application_submission": "prohibited",
+    "scheduling": "prohibited",
+    "crawling": "prohibited"
+  },
+  "sources": [
+    {
+      "id": "career-ops-readme",
+      "kind": "public_project",
+      "url": "https://github.com/insomniac-asif/career-ops/blob/main/README.md",
+      "locator": "Why this exists; Design boundary",
+      "accessed_as": "public_link",
+      "snapshot_path": "README.md",
+      "snapshot_sha256": "6e3b47fede1e3f0d85d8e816e1b3577f8fbddf8002d7f8eb22ef08309aa46072",
+      "assertions": [
+        {
+          "id": "bounded-throughput",
+          "summary": "The project limits successful local draft packages to three per day.",
+          "snapshot_evidence": "allows no more than three successful local draft packages per day.",
+          "metric": {
+            "value": 3,
+            "unit": "successful local draft packages per day"
+          }
+        },
+        {
+          "id": "human-submission-gate",
+          "summary": "The owner reviews facts and performs any final application submission.",
+          "snapshot_evidence": "factual review, messages, spending, and final application submission stay with the human owner.",
+          "metric": null
+        }
+      ]
+    }
+  ],
+  "proof_items": [
+    {
+      "id": "proof-bounded-throughput",
+      "role": {
+        "label": "Platform Operations Engineer",
+        "status": "fictional",
+        "relationship_to_source": "public_source_reviewer",
+        "claimed_contribution": false
+      },
+      "achievement": {
+        "statement": "In this fictional exercise, I analyzed a public project's bounded-throughput control and prepared a concise explanation of its safety trade-off.",
+        "status": "fictional_exercise",
+        "source_assertion_ids": [
+          "career-ops-readme#bounded-throughput",
+          "career-ops-readme#human-submission-gate"
+        ],
+        "limitations": "This demonstrates public-source analysis only; it does not claim authorship, employment, contribution, or production operation."
+      },
+      "metrics": [
+        {
+          "statement": "The source reports a cap of three successful local draft packages per day.",
+          "value": 3,
+          "unit": "successful local draft packages per day",
+          "status": "source_reported",
+          "source_assertion_id": "career-ops-readme#bounded-throughput"
+        }
+      ],
+      "interview": {
+        "prompt": "How would you keep a preparation workflow useful without allowing it to take consequential actions?",
+        "answer": "In this fictional exercise, I would point to the public Career Ops design as an example of bounded throughput and a human decision gate. Its README reports a cap of three successful local draft packages per day and leaves final submission to the owner. I reviewed that design as a public-source reader; I did not build or operate it. In a real role, I would propose explicit state transitions, fail-closed inputs, and audit receipts, then verify those controls before claiming an outcome.",
+        "follow_up": "Which failure modes would you test before trusting the daily cap and human gate?"
+      }
+    }
+  ]
+}
